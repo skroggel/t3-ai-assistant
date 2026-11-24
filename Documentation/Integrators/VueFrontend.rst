@@ -425,6 +425,33 @@ The root application compiles TYPO3-rendered HTML at runtime. Tell Vue that
     );
     app.mount('#website');
 
+Custom Element Host Access in Child Components
+----------------------------------------------
+
+Only the component created with ``defineCustomElement`` owns a Vue custom
+element host. A regular Vue component rendered below that root must not call
+``useHost()``; Vue will warn that ``useHost`` can only be used in components
+defined via ``defineCustomElement``.
+
+UI components rendered from streamed answers should prefer props. When metadata
+is forwarded as ``data-ai-component-data``, read it from ``useAttrs()`` and use
+the custom-element instance only as an optional fallback:
+
+.. code-block:: js
+
+    import { getCurrentInstance, useAttrs } from 'vue';
+
+    defineOptions({ inheritAttrs: false });
+
+    const attrs = useAttrs();
+    const host = getCurrentInstance()?.ce || null;
+    const serializedData = attrs['data-ai-component-data']
+        || host?.getAttribute('data-ai-component-data');
+
+This keeps the same component usable both as a custom-element root and as a
+normal child component. Do not call ``useHost()`` from nested components such as
+links, cards or slider items merely because their parent is a custom element.
+
 ### Vue CLI and Vue Runtime
 
 Ensure imported Assistant source uses the site's Vue runtime and define Vue's

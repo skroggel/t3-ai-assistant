@@ -13,6 +13,134 @@ import { marked } from 'marked';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 /**
+ * @typedef {Object} AssistantMessage
+ * @property {string|number} id Stable message identifier.
+ * @property {string} role Message role, usually `user` or `assistant`.
+ * @property {string} [source] Optional source marker such as `ui`.
+ * @property {string} [languageCode] Effective response language.
+ * @property {string} [html] Sanitized rendered message HTML.
+ * @property {boolean} [typing] Whether the assistant is still generating this message.
+ */
+
+/** @typedef {{method?: string, accept?: string, credentials?: RequestCredentials}} RequestOptions */
+
+/**
+ * @typedef {Object} UiComponentAction
+ * @property {string} identifier Action identifier.
+ * @property {string} promptTemplate Prompt template sent to the assistant.
+ * @property {string} [label] Display label.
+ * @property {string} [type] Action type.
+ * @property {string} [url] Optional action URL.
+ * @property {string[]} [placeholders] Allowed template placeholders.
+ */
+
+/**
+ * @typedef {Object} UiComponentDefinition
+ * @property {string} [identifier] Component identifier.
+ * @property {string} [type] Component type.
+ * @property {string} [template] Sanitized component template.
+ * @property {string} [tagName] Custom element tag name.
+ * @property {string} [renderMode] `inline`, `container`, or block mode.
+ * @property {string} [cssClass] Configured CSS classes.
+ * @property {UiComponentAction[]} [actions] Configured component actions.
+ */
+
+/**
+ * @typedef {Object} ChatOptions
+ * @property {RequestOptions} [request] Request configuration.
+ * @property {{responseLanguage?: string, languageCode?: string}} [language] Language configuration.
+ * @property {Record<string, unknown>} [accessibility] Accessibility settings.
+ * @property {Array|string} [loadingMessages] Loading message configuration.
+ * @property {number|string} [loadingMessagesTimeout] Loading message interval.
+ * @property {number|string} [numberOfLoadingDots] Loading dot count.
+ * @property {string} [loadingHtml] Loading indicator HTML.
+ * @property {Record<string, unknown>} [context] Additional action context.
+ * @property {Record<string, unknown>} [sanitizeOptions] DOMPurify overrides.
+ */
+
+/**
+ * @typedef {Object} SendOptions
+ * @property {boolean} [showUserMessage] Whether to append the user message.
+ * @property {string} [fallbackMessage] Fallback answer for silent interactions.
+ * @property {string} [source] Optional message source marker.
+ */
+
+/** @typedef {{code?: string, name?: string, value?: string}} LanguageSelection */
+
+/**
+ * @typedef {Object} AiAssistantChatProps
+ * @property {string} endpoint Chat endpoint.
+ * @property {boolean|string|number} streamResponse Whether responses use SSE.
+ * @property {string} parameterPrefix Backend parameter namespace.
+ * @property {string|number} assistantProfile Assistant profile identifier.
+ * @property {string} chatIdentifier Conversation identifier.
+ * @property {string} requestToken Signed request token.
+ * @property {string|number} startTimestamp Session timestamp.
+ * @property {string} settingsJson Serialized runtime settings.
+ * @property {string} chatOptionsJson Serialized chat options.
+ * @property {string} labelsJson Serialized labels.
+ * @property {string} uiComponentsJson Serialized UI definitions.
+ * @property {string} errorHandling Error handling mode.
+ * @property {import('dompurify').Config} sanitizeOptions Sanitization options.
+ * @property {string} autoQuery Automatic query.
+ * @property {string|number} initialMessageDelay Initial render delay.
+ * @property {string|number} responseMessageDelay Stream render delay.
+ * @property {string|number} renderLagCharacters Render lag in characters.
+ * @property {string|number} renderChunkCharacters Render chunk size.
+ * @property {string} loadingHtml Loading indicator HTML.
+ * @property {Array|string} loadingMessages Loading message configuration.
+ * @property {string|number} loadingMessagesTimeout Loading message interval.
+ * @property {boolean|string|number} requireConsent Consent requirement.
+ * @property {boolean|string|number} plainLanguage Plain-language mode.
+ * @property {number|string} numberOfLoadingDots Loading dot count.
+ * @property {boolean|string|number} showLanguageSelector Language selector visibility.
+ * @property {string} responseLanguage Response language.
+ * @property {string} languageCode Response language code.
+ * @property {string} initialMessage Initial assistant message.
+ * @property {string} errorMessage Error fallback.
+ * @property {string} assistantName Assistant display name.
+ * @property {string} privacyLink Privacy link.
+ * @property {string} introText Introductory text.
+ */
+
+/**
+ * @typedef {Object} ChatComposableOptions
+ * @property {(event: string, error?: unknown) => void} [emit] Host event callback.
+ * @property {() => (void|Promise<void>)} [onConsentAccepted] Consent focus callback.
+ * @property {() => (void|Promise<void>)} [onConsentRequired] Consent focus callback.
+ * @property {(messages: AssistantMessage[]) => (void|Promise<void>)} [onMessagesUpdated] Message update callback.
+ */
+
+/**
+ * @typedef {Object} AiAssistantChatApi
+ * @property {import('vue').Ref<AssistantMessage[]>} messages Conversation messages.
+ * @property {import('vue').Ref<boolean>} loading Active request state.
+ * @property {import('vue').Ref<boolean>} consentGiven Consent state.
+ * @property {import('vue').Ref<string>} statusMessage Accessible status message.
+ * @property {import('vue').Ref<string>} selectedLanguageCode Selected language code.
+ * @property {import('vue').ComputedRef<boolean>} requireConsent Consent requirement.
+ * @property {import('vue').ComputedRef<boolean>} showLanguageSelector Language selector visibility.
+ * @property {import('vue').ComputedRef<boolean>} plainLanguage Plain-language mode.
+ * @property {import('vue').ComputedRef<boolean>} streamResponse SSE mode.
+ * @property {import('vue').ComputedRef<string>} effectiveResponseLanguage Response language name.
+ * @property {import('vue').ComputedRef<string>} effectiveLanguageCode Response language code.
+ * @property {Record<string, string>} labels Translated labels.
+ * @property {number} numberOfLoadingDots Number of loading dots.
+ * @property {import('vue').ComputedRef<string>} loadingHtml Loading indicator HTML.
+ * @property {import('vue').ComputedRef<Array|string>} loadingMessages Loading message configuration.
+ * @property {import('vue').ComputedRef<number|string>} loadingMessagesTimeout Loading message interval.
+ * @property {Record<string, UiComponentDefinition>} componentDefinitions UI definitions by identifier.
+ * @property {(content: string) => string} renderMarkdown Markdown renderer.
+ * @property {(content: string) => string} renderResponse Full response renderer.
+ * @property {(query: string, directInteraction?: string, options?: SendOptions) => Promise<void>} send Send a request.
+ * @property {() => Promise<void>} acceptConsent Accept consent and initialize content.
+ * @property {(selection: LanguageSelection) => Promise<void>} confirmLanguage Confirm a language.
+ * @property {(interaction: string, query?: string) => Promise<void>} startDirectInteraction Start a direct interaction.
+ * @property {(event: MouseEvent) => void} handleComponentClick Handle configured UI actions.
+ * @property {() => Promise<void>} initialize Initialize the chat.
+ */
+
+/**
  * Secure defaults for assistant-generated Markdown.
  *
  * The list intentionally contains only the elements required by the chat
@@ -33,8 +161,8 @@ const defaultSanitizeOptions = {
  * Parses a serialized object while keeping malformed frontend configuration harmless.
  *
  * @param {string} value Serialized object.
- * @param {Record<string, any>} fallback Fallback object.
- * @return {Record<string, any>} Parsed object or fallback.
+ * @param {Record<string, unknown>} fallback Fallback object.
+ * @return {Record<string, unknown>} Parsed object or fallback.
  */
 const parseObject = (value, fallback = {}) => {
     try {
@@ -49,7 +177,7 @@ const parseObject = (value, fallback = {}) => {
  * Parses serialized UI component definitions.
  *
  * @param {string} value Serialized array or object.
- * @return {Array<Record<string, any>>} Parsed definitions.
+ * @return {UiComponentDefinition[]} Parsed definitions.
  */
 const parseArray = (value) => {
     try {
@@ -64,24 +192,25 @@ const parseArray = (value) => {
  * Provides the complete assistant conversation state and transport behavior.
  * Rendering components only need to provide markup and optional DOM callbacks.
  *
- * @param {Record<string, any>} props Chat props.
- * @param {{emit?: Function, onConsentAccepted?: Function, onConsentRequired?: Function, onMessagesUpdated?: Function}} options Integration callbacks.
- * @return {Record<string, any>} Chat state and actions.
+ * @param {AiAssistantChatProps} props Chat props.
+ * @param {ChatComposableOptions} [options={}] Integration callbacks.
+ * @return {AiAssistantChatApi} Chat state and actions.
  */
 export const useAiAssistantChat = (props, options = {}) => {
     // `emit` is optional because a customer-owned composable consumer may not
     // be a Vue component with an error event. The built-in component supplies it.
+    /** @type {(event: string, error?: unknown) => void} */
     const emit = options.emit || (() => {});
 
     // TYPO3 serializes the runtime configuration into HTML attributes. Parse
     // each payload once so all later actions work on the same normalized data.
-    /** @type {Record<string, any>} Normalized frontend chat options. */
+    /** @type {ChatOptions} */
     const chatOptions = parseObject(props.chatOptionsJson);
 
     /** @type {Record<string, string>} Translated labels provided by TYPO3. */
     const labels = parseObject(props.labelsJson);
 
-    /** @type {Array<Record<string, any>>} UI component definitions supplied by the host application. */
+    /** @type {UiComponentDefinition[]} */
     const uiComponents = parseArray(props.uiComponentsJson)
         .filter((definition) => definition && typeof definition === 'object');
 
@@ -92,21 +221,23 @@ export const useAiAssistantChat = (props, options = {}) => {
      * its type. Keeping both indexes avoids making the transport or renderer
      * aware of the definition format.
      */
+    /** @type {Record<string, UiComponentDefinition>} */
     const componentDefinitions = Object.fromEntries(
         uiComponents
             .filter((definition) => typeof definition.identifier === 'string')
             .map((definition) => [definition.identifier, definition]),
     );
+    /** @type {Record<string, UiComponentDefinition>} */
     const componentDefinitionsByType = Object.fromEntries(
         uiComponents
             .filter((definition) => typeof definition.type === 'string')
             .map((definition) => [definition.type, definition]),
     );
 
-    /** @type {Record<string, any>} Request options for the shared transport. */
+    /** @type {RequestOptions} */
     const requestOptions = chatOptions.request || {};
 
-    /** @type {Record<string, any>} Accessibility options from runtime settings. */
+    /** @type {Record<string, unknown>} */
     const accessibilityOptions = chatOptions.accessibility || {};
 
     /** @type {string} Extbase plugin parameter namespace. */
@@ -137,6 +268,7 @@ export const useAiAssistantChat = (props, options = {}) => {
 
     /** @type {number} number of loading dots */
     const configuredLoadingDots = Number(chatOptions.numberOfLoadingDots ?? props.numberOfLoadingDots);
+    /** @type {number} Normalized number of loading dots. */
     const numberOfLoadingDots = Math.max(
         0,
         Math.min(10, Number.isFinite(configuredLoadingDots) ? configuredLoadingDots : 3),
@@ -205,7 +337,7 @@ export const useAiAssistantChat = (props, options = {}) => {
     // The following refs are the public conversation state. Presentational
     // components can render them directly without knowing anything about
     // transport details or serialized TYPO3 configuration.
-    /** @type {import('vue').Ref<Array<Record<string, any>>>} Chat messages. */
+    /** @type {import('vue').Ref<AssistantMessage[]>} Chat messages. */
     const messages = ref([]);
 
     /** @type {import('vue').Ref<boolean>} Whether a request or initial message is active. */
@@ -364,7 +496,7 @@ export const useAiAssistantChat = (props, options = {}) => {
     /**
      * Resolves a dot-separated value from component or context data.
      *
-     * @param {Record<string, any>} values Values.
+     * @param {Record<string, unknown>} values Values.
      * @param {string} path Value path.
      * @return {unknown} Resolved value.
      */
@@ -377,7 +509,7 @@ export const useAiAssistantChat = (props, options = {}) => {
      * Interpolates a configured component template, including simple repeated blocks.
      *
      * @param {string} template Trusted host-provided template.
-     * @param {Record<string, any>} values Component and runtime context values.
+     * @param {Record<string, unknown>} values Component and runtime context values.
      * @param {string[]} allowedPlaceholders Allowed placeholder paths.
      * @return {string} Interpolated template.
      */
@@ -441,9 +573,9 @@ export const useAiAssistantChat = (props, options = {}) => {
     /**
      * Builds the values available to a configured UI component template.
      *
-     * @param {{identifier: string, id: string, data: Record<string, any>}} block UI block.
-     * @param {Record<string, any>} definition Component definition.
-     * @return {Record<string, any>} Interpolation and action values.
+     * @param {{identifier: string, id: string, data: Record<string, unknown>}} block UI block.
+     * @param {UiComponentDefinition} definition Component definition.
+     * @return {Record<string, unknown>} Interpolation and action values.
      */
     const getComponentValues = (block, definition) => {
         // Add action metadata to the values available to the host template.
@@ -473,7 +605,7 @@ export const useAiAssistantChat = (props, options = {}) => {
     /**
      * Renders a complete UI block as configured HTML.
      *
-     * @param {{identifier: string, id: string, type: string, data: Record<string, any>}} block UI block.
+     * @param {{identifier: string, id: string, type: string, data: Record<string, unknown>}} block UI block.
      * @return {string} Rendered UI component.
      */
     const renderComponent = (block) => {
