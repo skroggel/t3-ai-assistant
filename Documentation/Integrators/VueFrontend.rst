@@ -25,6 +25,36 @@ There is no additional Vue application for each Chat or Summary. There is one
 Vue root for the site, normally created once in ``main.js`` with
 ``createApp(App).mount(...)``.
 
+Extending the label dictionary
+------------------------------
+
+The ``labelsJson`` value is an extensible JSON dictionary. The Assistant
+composable exposes the parsed dictionary as ``labels``. Core components consume
+their documented keys, while project-specific components may add and consume
+additional keys without changing ``chatProps`` or the shared composable.
+
+Add custom labels at the integration boundary before serializing the dictionary:
+
+..  code-block:: js
+
+    const labels = JSON.parse(dataset.labelsJson || '{}');
+    labels.showMoreLabel = locales.showMore || 'Show more';
+
+    const summaryProps = {
+        ...props,
+        labelsJson: JSON.stringify(labels),
+    };
+
+Read the custom label from the composable state in a project-specific Chat:
+
+..  code-block:: vue
+
+    <Dialogue :show-more-label="labels.showMoreLabel || 'Show more'" />
+
+Custom label keys should be strings and should always have a component fallback.
+The dictionary is intended for UI translations and configuration labels; do not
+put secrets or request credentials into ``labelsJson``.
+
 JavaScript imports are not Fluid paths
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
