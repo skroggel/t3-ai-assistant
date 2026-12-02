@@ -25,6 +25,7 @@ use Madj2k\AiCore\Exception\AppException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
+use TYPO3\CMS\Extbase\Utility\DebuggerUtility;
 
 
 /**
@@ -74,7 +75,7 @@ final class JsonController extends AbstractController
      * @param string $settingsJson
      * @param int $startTimestamp
      * @param string $requestToken
-     * @param string $userLanguage
+      * @param string $userLanguage
      * @param string $directInteraction
      * @return \Psr\Http\Message\ResponseInterface
      */

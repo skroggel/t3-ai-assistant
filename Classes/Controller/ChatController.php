@@ -82,7 +82,7 @@ class ChatController extends AbstractController
      * @param string $chatIdentifier Stable frontend conversation scope.
      * @param string $settingsJson Runtime settings provided by the frontend plugin.
      * @param string $requestToken Signed frontend request token.
-     * @param string $userLanguage Optional response language selected by the user.
+      * @param string $userLanguage Optional response language selected by the user.
      * @param string $directInteraction Optional explicit direct interaction identifier.
      * @return \Psr\Http\Message\ResponseInterface SSE response.
      */

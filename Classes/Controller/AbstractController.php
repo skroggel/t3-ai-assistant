@@ -280,13 +280,17 @@ abstract class AbstractController extends ActionController
      */
     protected function resolveSiteLanguage(): string
     {
-        $siteLanguage = $this->resolveServerRequest()?->getAttribute('language');
+        $request = $this->resolveServerRequest();
+        $siteLanguage = $request?->getAttribute('language');
+
+        if (!$siteLanguage instanceof SiteLanguage) {
+            $siteLanguage = $request?->getAttribute('site')?->getDefaultLanguage();
+        }
 
         return $siteLanguage instanceof SiteLanguage
             ? str_replace('_', '-', (string)$siteLanguage->getLocale())
             : '';
     }
-
 
     /**
      * Returns a user-facing availability message without exposing provider details.
