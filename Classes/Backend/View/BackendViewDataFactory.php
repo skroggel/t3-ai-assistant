@@ -65,29 +65,41 @@ final readonly class BackendViewDataFactory
      * @param object $extbaseRequest Extbase request.
      * @param \Psr\Http\Message\ServerRequestInterface $backendRequest Backend request.
      * @param array<string, mixed> $state Module state.
+     * @param string $activeDomain Active backend module domain.
      * @return \Madj2k\AiAssistant\Backend\Dto\BackendModuleViewData Module view data.
      */
     public function create(
         object $extbaseRequest,
         ServerRequestInterface $backendRequest,
-        array $state
+        array $state,
+        string $activeDomain,
     ): BackendModuleViewData {
-        return new BackendModuleViewData(
-            new BackendConfigurationViewData(array_merge(
-                $this->configurationProvider->getViewData($extbaseRequest, $backendRequest, $state),
-                $this->pipelineMarkdownExportProvider->getViewData($backendRequest),
-            )),
-            new BackendIndexerViewData(
-                $this->indexerProvider->getViewData($extbaseRequest, $backendRequest, $state)
-            ),
-            new BackendPreviewViewData([]),
-            new BackendPurgeViewData(
-                $this->purgeProvider->getViewData($extbaseRequest, $backendRequest, $state)
-            ),
-            new BackendDiagnosticsViewData(array_merge(
+        $configurationData = $activeDomain === 'configuration'
+            ? $this->configurationProvider->getViewData($extbaseRequest, $backendRequest, $state)
+            : [];
+        if ($activeDomain === 'pipelineExport') {
+            $configurationData = $this->pipelineMarkdownExportProvider->getViewData($backendRequest);
+        }
+
+        $indexerData = $activeDomain === 'indexerStatus'
+            ? $this->indexerProvider->getViewData($extbaseRequest, $backendRequest, $state)
+            : [];
+        $purgeData = $activeDomain === 'purge'
+            ? $this->purgeProvider->getViewData($extbaseRequest, $backendRequest, $state)
+            : [];
+        $diagnosticsData = in_array($activeDomain, ['diagnostics', 'logs'], true)
+            ? array_merge(
                 $this->connectionProvider->getViewData($backendRequest, $state),
                 $this->diagnosticsProvider->getViewData($extbaseRequest, $backendRequest)
-            ))
+            )
+            : [];
+
+        return new BackendModuleViewData(
+            new BackendConfigurationViewData($configurationData),
+            new BackendIndexerViewData($indexerData),
+            new BackendPreviewViewData([]),
+            new BackendPurgeViewData($purgeData),
+            new BackendDiagnosticsViewData($diagnosticsData)
         );
     }
 }

@@ -34,7 +34,14 @@ return [
         'identifier' => [
             'label' => $ll . 'identifier',
             'description' => $ll . 'identifier.description',
-            'config' => ['type' => 'input', 'required' => true, 'eval' => 'trim,lower', 'max' => 128],
+            'l10n_mode' => 'exclude',
+            'l10n_display' => 'defaultAsReadonly',
+            'config' => [
+                'type' => 'input',
+                'required' => true,
+                'eval' => 'trim,lower',
+                'max' => 128,
+            ],
         ],
         'content' => [
             'label' => $ll . 'content',

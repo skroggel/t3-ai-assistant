@@ -70,9 +70,11 @@ final class GlossaryProvider implements GlossaryProviderInterface
         $languageId = $this->resolveLanguageId($context, $profile->getUid());
         $selected = null;
         $fallback = null;
+        $baseIdentifier = '';
         foreach ($rows as $row) {
             if ((int)$row['sys_language_uid'] === 0) {
                 $fallback = $row;
+                $baseIdentifier = trim((string)($row['identifier'] ?? ''));
             }
             if ((int)$row['sys_language_uid'] === $languageId) {
                 $selected = $row;
@@ -86,7 +88,7 @@ final class GlossaryProvider implements GlossaryProviderInterface
         }
 
         return new Glossary(
-            identifier: trim((string)($row['identifier'] ?? '')),
+            identifier: trim((string)($row['identifier'] ?? '')) ?: $baseIdentifier,
             title: trim((string)($row['title'] ?? '')),
             content: trim((string)$row['content']),
             languageCode: $context->getRequest()->getChatOptions()->languageCode,

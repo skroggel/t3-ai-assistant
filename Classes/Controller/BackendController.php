@@ -114,7 +114,8 @@ class BackendController extends ActionController
     public function pipelineExportDataAction(): ResponseInterface
     {
         $profileUid = $this->resolveAssistantProfileArgument();
-        $markdown = $this->pipelineMarkdownExportProvider->export($profileUid);
+        $language = $this->resolveExportLanguageArgument();
+        $markdown = $this->pipelineMarkdownExportProvider->export($profileUid, $language);
 
         return new JsonResponse(
             ['markdown' => $markdown ?? ''],
@@ -130,7 +131,8 @@ class BackendController extends ActionController
     public function pipelineExportDownloadAction(): ResponseInterface
     {
         $profileUid = $this->resolveAssistantProfileArgument();
-        $markdown = $this->pipelineMarkdownExportProvider->export($profileUid);
+        $language = $this->resolveExportLanguageArgument();
+        $markdown = $this->pipelineMarkdownExportProvider->export($profileUid, $language);
 
         if ($markdown === null) {
             return new JsonResponse(['error' => 'Assistant profile was not found.'], 404);
@@ -172,6 +174,29 @@ class BackendController extends ActionController
             ?? $_GET['assistantProfile']
             ?? 0
         );
+    }
+
+    /**
+     * Resolves the optional export language from backend action arguments or
+     * the current backend request query parameters.
+     *
+     * @return string Language code or an empty string for automatic resolution.
+     */
+    private function resolveExportLanguageArgument(): string
+    {
+        if (method_exists($this->request, 'hasArgument')
+            && method_exists($this->request, 'getArgument')
+            && $this->request->hasArgument('language')
+        ) {
+            return trim((string)$this->request->getArgument('language'));
+        }
+
+        $backendRequest = $this->requestDataService->getBackendRequest();
+        $query = $backendRequest instanceof ServerRequestInterface
+            ? $backendRequest->getQueryParams()
+            : [];
+
+        return trim((string)($query['language'] ?? ''));
     }
 
 
@@ -269,7 +294,7 @@ class BackendController extends ActionController
 
         /** @var array<string, mixed> $viewData */
         $viewData = $this->viewDataFactory
-            ->create($this->request, $backendRequest, $state)
+            ->create($this->request, $backendRequest, $state, $activeDomain)
             ->toArray();
 
         $viewData = array_merge(

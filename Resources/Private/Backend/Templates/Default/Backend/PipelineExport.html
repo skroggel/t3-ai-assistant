@@ -11,25 +11,44 @@
             <f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.intro" />
         </p>
 
-        <form action="{actions.pipelineExportDownload}" method="post" class="aiassistant-config__inline-form">
-            <input type="hidden" name="formToken" value="{formToken}" />
-            <label for="pipeline-export-profile"><strong><f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.profile" /></strong></label>
-            <select id="pipeline-export-profile" name="assistantProfile" class="aiassistant-config__input">
-                <option value="0"><f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.choose" /></option>
-                <f:for each="{pipelineExportProfiles}" as="profile">
-                    <f:if condition="{profile.uid} == {pipelineExportProfileUid}">
-                        <f:then><option value="{profile.uid}" selected="selected">{profile.title}</option></f:then>
-                        <f:else><option value="{profile.uid}">{profile.title}</option></f:else>
-                    </f:if>
-                </f:for>
-            </select>
-            <button type="submit" class="aiassistant-config__button">
-                <f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.submit" />
-            </button>
-        </form>
-
         <p class="aiassistant-config__hint">
             <f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.download_hint" />
         </p>
+        <form action="{actions.pipelineExportDownload}" method="post" class="aiassistant-config__form aiassistant-config__form--export">
+
+            <input type="hidden" name="formToken" value="{formToken}" />
+            <div class="aiassistant-config__form-row">
+                <label for="pipeline-export-profile"><strong><f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.profile" /></strong></label>
+                <select id="pipeline-export-profile" name="assistantProfile" class="aiassistant-config__input">
+                    <option value="0"><f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.choose" /></option>
+                    <f:for each="{pipelineExportProfiles}" as="profile">
+                        <f:if condition="{profile.uid} == {pipelineExportProfileUid}">
+                            <f:then><option value="{profile.uid}" selected="selected">{profile.title}</option></f:then>
+                            <f:else><option value="{profile.uid}">{profile.title}</option></f:else>
+                        </f:if>
+                    </f:for>
+                </select>
+            </div>
+
+            <div class="aiassistant-config__form-row">
+                <label for="pipeline-export-language"><strong><f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_general.xlf:LGL.language" /></strong></label>
+                <select id="pipeline-export-language" name="language" class="aiassistant-config__input">
+                    <option value="">Automatic</option>
+                    <f:for each="{pipelineExportLanguages}" as="language" key="languageCode">
+                        <f:if condition="{languageCode} == {pipelineExportLanguage}">
+                            <f:then><option value="{languageCode}" selected="selected">{language}</option></f:then>
+                            <f:else><option value="{languageCode}">{language}</option></f:else>
+                        </f:if>
+                    </f:for>
+                </select>
+            </div>
+
+            <div class="aiassistant-config__form-row">
+                <button type="submit" class="aiassistant-config__button">
+                    <f:translate key="LLL:EXT:ai_assistant/Resources/Private/Language/locallang_config.xlf:templates_backend_config.pipeline_export.submit" />
+                </button>
+            </div>
+        </form>
+
     </div>
 </div>

@@ -18,6 +18,7 @@ use Madj2k\AiAssistant\Assistant\Presentation\UIComponents\UIComponentProvider a
 use Madj2k\AiAssistant\Assistant\Presentation\Rules\PresentationRuleProvider;
 use Madj2k\AiCore\Assistant\Export\PipelineMarkdownExporter;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Site\SiteFinder;
 
 /**
  * Class PipelineMarkdownExportProvider
@@ -36,6 +37,7 @@ final readonly class PipelineMarkdownExportProvider
         private PipelineMarkdownExporter $exporter,
         private UiComponentProvider $uiComponentProvider,
         private PresentationRuleProvider $presentationRuleProvider,
+        private SiteFinder $siteFinder,
     ) {
     }
 
@@ -45,14 +47,13 @@ final readonly class PipelineMarkdownExportProvider
      */
     public function getViewData(ServerRequestInterface $request): array
     {
+        $query = $request->getQueryParams();
+        $selectedLanguage = trim((string)($query['language'] ?? ''));
         $profiles = [];
-        $exports = [];
         foreach ($this->profileRepository->findAll() as $profile) {
             $profiles[] = ['uid' => $profile->getUid(), 'title' => $profile->getTitle()];
-            $exports[(string)$profile->getUid()] = $this->exportProfile($profile);
         }
 
-        $query = $request->getQueryParams();
         $selectedUid = (int)(
             $query['assistantProfile']
             ?? $query['tx_aiassistant']['assistantProfile']
@@ -63,9 +64,10 @@ final readonly class PipelineMarkdownExportProvider
 
         return [
             'pipelineExportProfiles' => $profiles,
+            'pipelineExportLanguages' => $this->getAvailableLanguages(),
+            'pipelineExportLanguage' => $selectedLanguage,
             'pipelineExportProfileUid' => $selectedUid,
-            'pipelineExportMarkdown' => $profile === null ? '' : $this->exportProfile($profile),
-            'pipelineExportEntriesJson' => json_encode($exports, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+            'pipelineExportMarkdown' => $profile === null ? '' : $this->exportProfile($profile, $selectedLanguage),
         ];
     }
 
@@ -75,19 +77,42 @@ final readonly class PipelineMarkdownExportProvider
      * @param int $profileUid Assistant profile UID.
      * @return string|null Markdown export or null when the profile is unknown.
      */
-    public function export(int $profileUid): ?string
+    public function export(int $profileUid, string $language = ''): ?string
     {
         $profile = $profileUid > 0 ? $this->profileRepository->findByUid($profileUid) : null;
 
-        return $profile === null ? null : $this->exportProfile($profile);
+        return $profile === null ? null : $this->exportProfile($profile, $language);
     }
 
-    private function exportProfile(object $profile): string
+    private function exportProfile(object $profile, string $language = ''): string
     {
         return $this->exporter->export(
             $profile,
             $this->uiComponentProvider->getDefinitionsForProfile((int)$profile->getUid()),
             $this->presentationRuleProvider->getAll(),
+            $language,
         );
+    }
+
+    /**
+     * Returns unique languages configured on all TYPO3 sites.
+     *
+     * @return array<string,string> Language code to display title.
+     */
+    private function getAvailableLanguages(): array
+    {
+        $languages = [];
+        foreach ($this->siteFinder->getAllSites() as $site) {
+            foreach ($site->getLanguages() as $language) {
+                $code = str_replace('_', '-', $language->getLocale()->getName());
+                $code = (string)preg_replace('/\.utf8$/i', '', $code);
+                if ($code !== '') {
+                    $languages[$code] = $language->getTitle() . ' (' . $code . ')';
+                }
+            }
+        }
+
+        asort($languages, SORT_NATURAL | SORT_FLAG_CASE);
+        return $languages;
     }
 }
